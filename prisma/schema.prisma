@@ -1,0 +1,69 @@
+// Prisma Schema for AI Alt Text Generator
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  subscription  Subscription?
+  usageQuotas   UsageQuota[]
+  imageHistories ImageHistory[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("users")
+}
+
+model Subscription {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeCustomerId String?
+  stripeSubId     String?
+  plan            String   @default("free") // free, pro, enterprise
+  status          String   @default("active") // active, canceled, past_due
+  currentPeriodEnd DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@map("subscriptions")
+}
+
+model ImageHistory {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  imageUrl    String?
+  imageHash   String?  @unique
+  altText     String
+  style       String   @default("descriptive") // descriptive, concise, seo
+  qualityScore Int?
+  createdAt   DateTime @default(now())
+  
+  @@map("image_histories")
+}
+
+model UsageQuota {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month          String   // 2026-06
+  imagesProcessed Int      @default(0)
+  apiCalls       Int      @default(0)
+  limit          Int      @default(10)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@unique([userId, month])
+  @@map("usage_quotas")
+}
